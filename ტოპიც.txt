@@ -1,0 +1,150 @@
+1) Oop
+
+2) ფაილების ატვირთვა, შემოტანა და ზოგადი მოცემულობა
+------------------------------------------------------------------
+3) ფაილების ატვირთვაზე შეიძლება პრაქტიკული დავალება იყოს
+რა ეტაპებს გადის ფაილების ასატვირთვად
+
+<form action="upload.php" method="POST" enctype="multipart/form-data">
+    <input type="file" name="image">
+    <button type="submit">ატვირთვა</button>
+</form>
+
+<?php
+
+// 1. ვამოწმებთ ფაილი აიტვირთა თუ არა
+if (isset($_FILES['image'])) {
+
+    $file = $_FILES['image'];
+
+    $fileName = $file['name'];
+    $fileTmp  = $file['tmp_name'];
+    $fileSize = $file['size'];
+    $fileError = $file['error'];
+
+    // 2. შეცდომის შემოწმება
+    if ($fileError === 0) {
+
+        // 3. გაფართოების მიღება
+        $fileExt = strtolower(pathinfo($fileName, PATHINFO_EXTENSION));
+
+        // დასაშვები ტიპები
+        $allowed = ['jpg', 'jpeg', 'png'];
+
+        if (in_array($fileExt, $allowed)) {
+
+            // 4. ზომის შემოწმება (2MB)
+            if ($fileSize <= 2 * 1024 * 1024) {
+
+                // 5. უნიკალური სახელი
+                $newName = uniqid() . "." . $fileExt;
+                $destination = "uploads/" . $newName;
+
+                // 6. გადატანა
+                if (move_uploaded_file($fileTmp, $destination)) {
+                    echo "ფაილი წარმატებით აიტვირთა!";
+                } else {
+                    echo "ფაილის გადატანა ვერ მოხერხდა";
+                }
+
+            } else {
+                echo "ფაილი ძალიან დიდია";
+            }
+
+        } else {
+            echo "დაშვებულია მხოლოდ JPG და PNG";
+        }
+
+    } else {
+        echo "ფაილის ატვირთვის შეცდომა";
+    }
+}
+
+-------------------------------------------------------------------
+(post ან რამე და კიდე type, input, მიიღოს და შეამოწმოს ზომების მიხედვით)
+
+4) პაროლის ჰეშირება, რა არის, როგორ ხდება შემოწმება და ა.შ.
+Login form-დან დაწყებული ჰეშირებამდე გზა
+
+ლოგინის შემდეგ შევადარებთ პაროლსა და დაჰეშიბულს შორის და თუ ემთხვევა კაია თუ არადა არასწორი იუზერია
+--------------------------------------------------------------------
+ბაზებთან ერთი პრაქტიკული უეჭველი, შეილება კომბინირებული
+
+-მონაცემთა ბაზა (SQL)
+CREATE DATABASE php_exam;
+USE php_exam;
+
+CREATE TABLE users (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    username VARCHAR(50),
+    password VARCHAR(255)
+);
+
+-2️⃣ სატესტო მომხმარებლის დამატება
+<?php
+$hash = password_hash("12345", PASSWORD_DEFAULT);
+
+INSERT INTO users (username, password)
+VALUES ('admin', '$hash');
+
+-3️⃣ ლოგინის ფორმა (login.html)
+<form action="login.php" method="POST">
+    <input type="text" name="username" placeholder="Username">
+    <input type="password" name="password" placeholder="Password">
+    <button type="submit">Login</button>
+</form>
+
+-4️⃣ ლოგინის ლოგიკა + ბაზა (login.php)
+<?php
+session_start();
+
+// ბაზასთან კავშირი
+$conn = mysqli_connect("localhost", "root", "", "php_exam");
+
+$username = $_POST['username'];
+$password = $_POST['password'];
+
+// მომხმარებლის წამოღება
+$sql = "SELECT * FROM users WHERE username='$username'";
+$result = mysqli_query($conn, $sql);
+
+if (mysqli_num_rows($result) == 1) {
+
+    $user = mysqli_fetch_assoc($result);
+
+    // პაროლის შემოწმება
+    if (password_verify($password, $user['password'])) {
+
+        $_SESSION['user_id'] = $user['id'];
+        $_SESSION['username'] = $user['username'];
+
+        echo "ლოგინი წარმატებულია";
+
+    } else {
+        echo "არასწორი პაროლი ან იუზერი";
+    }
+
+} else {
+    echo "არასწორი პაროლი ან იუზერი";
+}
+
+-5️⃣ დაცული გვერდი (profile.php)
+<?php
+session_start();
+
+if (!isset($_SESSION['user_id'])) {
+    header("Location: login.html");
+    exit;
+}
+
+echo "გამარჯობა " . $_SESSION['username'];
+
+-6️⃣ ლოგაუთი (logout.php)
+<?php
+session_start();
+session_unset();
+session_destroy();
+
+header("Location: login.html");
+--------------------------------------------------------------------
+სესიები ქუქები, როგორ იქმნება, როგორ იშლება
